@@ -3,7 +3,7 @@
 // 그래프를 한 번 조회했거나 그래프 도구가 오류였으면 통과. 훅 자체 오류 · CBM_GATE_OFF=1 도 통과.
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { log, norm, projectOf, projects } from './common.mjs';
+import { log, norm, projects, projectsOf } from './common.mjs';
 
 const PREFIX = 'mcp__codebase-memory__';
 const GRAPH_TOOLS = new Set([
@@ -18,11 +18,11 @@ const PIPE_FILTER = new RegExp(String.raw`\|\s*${SEARCH_TOOL}[^|;&\n]*`, 'gi');
 function shellTarget(command, cwd, list) {
   if (!SEARCH_CMD.test(command.replace(PIPE_FILTER, ''))) return null;
   const text = command.replace(/\\+/g, '/').toLowerCase();
-  const named = list.find((p) => {
+  const named = [...list].sort((a, b) => b.root.length - a.root.length).find((p) => {
     const k = norm(p.root);
     return text.includes(k) || text.includes(k.replace(/^([a-z]):/, '/$1'));
   });
-  return named ? { project: named, path: named.root } : { project: projectOf(list, cwd), path: cwd };
+  return named ? named.root : cwd;
 }
 
 function transcriptFor(input) {
@@ -65,10 +65,12 @@ function graphStatus({ file, isSub }) {
   return status;
 }
 
-function deny(project, inWorktree) {
+function deny(found, inWorktree) {
+  const [inner, ...outer] = found;
   const reason = [
-    `[그래프 먼저] ${project.root} 는 codebase-memory 로 색인돼 있습니다. 이번 질문에서 아직 그래프를 조회하지 않아 내용 검색을 막았습니다.`,
-    `먼저 ${PREFIX}search_graph(심볼 · 이름 찾기), trace_path(누가 부르나 · 어디로 가나), get_code_snippet(원문), query_graph(여러 단계), get_architecture(전체 구조) 중 맞는 것을 project="${project.name}" 로 부르세요.`,
+    `[그래프 먼저] ${inner.root} 는 codebase-memory 로 색인돼 있습니다. 이번 질문에서 아직 그래프를 조회하지 않아 내용 검색을 막았습니다.`,
+    `먼저 ${PREFIX}search_graph(심볼 · 이름 찾기), trace_path(누가 부르나 · 어디로 가나), get_code_snippet(원문), query_graph(여러 단계), get_architecture(전체 구조) 중 맞는 것을 project="${inner.name}" 로 부르세요.`,
+    ...(outer.length ? [`다른 패키지에서 들어오는 호출까지 보려면 바깥 프로젝트 ${outer.map((p) => `project="${p.name}"`).join(' · ')} 를 쓰세요.`] : []),
     '그래프를 한 번 조회한 뒤에는 문자열 · 정규식 같은 글자 그대로의 검색에 Grep 을 써도 됩니다.',
     '도구가 안 보이면 ToolSearch 로 "codebase-memory" 를 먼저 불러오세요.',
     ...(inWorktree ? ['지금은 작업 공간입니다. 그래프는 원래 사본(main) 기준이라, 이 가지에서 바꾼 파일(git diff --name-only main...HEAD)은 그래프 대신 직접 읽으세요.'] : []),
@@ -83,16 +85,13 @@ function main(raw) {
   const input = JSON.parse(raw);
   const ti = input.tool_input ?? {};
   const list = projects();
-  let hit = null;
-  if (input.tool_name === 'Grep') {
-    const path = ti.path ? resolve(input.cwd ?? '.', ti.path) : input.cwd;
-    hit = { project: projectOf(list, path), path };
-  } else if (input.tool_name === 'Bash' || input.tool_name === 'PowerShell') {
-    hit = shellTarget(String(ti.command ?? ''), input.cwd, list);
-  }
-  if (!hit?.project) return;
+  let path = null;
+  if (input.tool_name === 'Grep') path = ti.path ? resolve(input.cwd ?? '.', ti.path) : input.cwd;
+  else if (input.tool_name === 'Bash' || input.tool_name === 'PowerShell') path = shellTarget(String(ti.command ?? ''), input.cwd, list);
+  const found = projectsOf(list, path);
+  if (!found.length) return;
   if (graphStatus(transcriptFor(input)) !== 'none') return;
-  deny(hit.project, /\/\.claude\/worktrees\//.test(norm(hit.path ?? '')));
+  deny(found, /\/\.claude\/worktrees\//.test(norm(path)));
 }
 
 let buf = '';

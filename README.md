@@ -136,9 +136,11 @@ claude mcp add -s user codebase-memory -- codebase-memory-mcp
 
 `claude mcp get codebase-memory`에서 `Connected`가 나오면 Claude Code를 껐다 켭니다. 그다음 Claude에게 "`C:\경로\저장소` 인덱싱해 줘"라고 하거나 터미널에서 `codebase-memory-mcp cli index_repository --repo-path C:/경로/저장소` 를 실행합니다. 모노레포도 **루트 전체**를 색인하세요. 하위 패키지만 색인하면 다른 패키지에서 들어오는 호출이 안 보입니다(예: 앱 40개 · 파일 2만 7천 개 모노레포 = 첫 색인 2분 · 1.2GB, 다시 색인은 바뀐 부분만 약 10초). **작업 공간(`.claude/worktrees/`)은 따로 색인하지 마세요.** 작업 공간마다 같은 크기의 색인이 하나씩 생깁니다.
 
+내가 맡은 앱은 **따로 한 번 더** 색인해 두면 좋습니다(예: `--repo-path C:/경로/저장소/apps/내앱`). 프로그램은 하나고 색인(프로젝트)만 여러 개가 됩니다. Lens 의 은하 그림은 한 프로젝트에서 노드를 5,000개까지만 그려서, 26만 노드짜리 전체 색인에서는 내 앱이 일부만 보입니다. 앱만 색인하면 그 앱을 다 볼 수 있습니다. Claude 는 두 색인을 다 쓸 수 있습니다. 앱 안에서는 앱 색인을, 다른 패키지에서 들어오는 호출은 전체 색인을 씁니다.
+
 **그래프를 눈으로 보려면** 브라우저에서 `http://127.0.0.1:9749` 를 엽니다(CBM Lens, 베타). Claude 세션이 열려 있으면 이미 떠 있고, 아니면 PowerShell 에서 `codebase-memory-mcp daemon start --open --port=9749` 를 실행합니다. 상단 프로젝트 메뉴(`Alt+P`)에서 저장소를 고르면 함수 · 호출 관계 · 구조가 보입니다. 내 PC(127.0.0.1)에서만 열립니다.
 
-- 0.12.1 에서는 한글 글 · EUC-KR 파일이 섞인 저장소에서 은하(Galaxy) · 구조(Architecture) 그림이 `layout unavailable: /api/layout ... HTTP 500: {"error":"JSON parse failed"}` 로 안 그려질 수 있습니다. 원작자가 고쳤지만([#2907](https://github.com/DeusData/codebase-memory-mcp/issues/2907), [#2913](https://github.com/DeusData/codebase-memory-mcp/pull/2913)) 아직 릴리스 전입니다. 새 버전이 나오면 `npm install -g codebase-memory-mcp@latest` 로 올리세요. 그동안에도 다른 패널과 Claude가 쓰는 그래프 도구는 정상입니다. 모노레포에서는 남이 넣은 파일 하나로도 생기니 파일을 빼서 피하려 하지 마세요(EUC-KR 파일 2개를 빼 봤지만 그대로였습니다).
+- 0.12.1 에서는 그래프에 UTF-8 이 아닌 글이 하나라도 들어가면 은하(Galaxy) · 구조(Architecture) 그림이 `layout unavailable: /api/layout ... HTTP 500: {"error":"JSON parse failed"}` 로 안 그려집니다. EUC-KR 파일뿐 아니라 올바른 UTF-8 파일을 CBM 이 읽다 깨뜨리는 경우도 있습니다(예: 한글 이름표가 든 `.drawio`). 원작자가 고쳤지만([#2907](https://github.com/DeusData/codebase-memory-mcp/issues/2907), [#2913](https://github.com/DeusData/codebase-memory-mcp/pull/2913)) 아직 릴리스 전입니다. 아래 cbm-graph-first 를 설치하면 그런 파일을 색인 때마다 자동으로 빼므로 그림이 그려집니다. 새 버전이 나오면 `npm install -g codebase-memory-mcp@latest` 로 올리세요(버전이 바뀌면 빼 둔 목록을 다시 검사합니다).
 
 #### cbm-graph-first (codebase-memory-mcp 를 실제로 쓰게 하는 훅)
 
@@ -158,6 +160,7 @@ MCP 서버만 등록해 두면 Claude는 습관대로 Grep 만 씁니다. 2026-1
   - 확인하는 때: 세션 시작, Claude가 `git pull` · `merge` · `checkout` · `reset` 등을 한 뒤, 원래 사본(`.claude/` 밖) 파일을 고친 뒤.
   - Claude 밖(터미널)에서 main 을 받으면 다음 세션 시작 때 맞춰집니다.
   - 작업 공간에서 고친 것은 그래프에 넣지 않습니다. 머지된 뒤 원래 사본에서 main 을 받으면 들어갑니다.
+- **UTF-8 아닌 글 빼기** (색인 최신화 때마다): 색인 전에 git 이 추적하는 글 파일 중 UTF-8 이 아닌 것을, 색인 뒤에 그래프 DB 에서 깨진 글이 나온 파일을 빼고 다시 색인합니다. 뺄 목록은 저장소 루트 `.cbmignore` 의 자동 구역(`# >>> cbm-graph-first` ~ `# <<<`)에 적고, `.cbmignore` 는 `.git/info/exclude` 에 넣어 **커밋되지 않게** 합니다. 저장소가 `.cbmignore` 를 이미 커밋해 두었으면 건드리지 않습니다. 빠진 파일은 그래프에 없으니 Claude 가 직접 읽습니다. 색인 뒤 검사는 Node 22.5 이상(내장 `node:sqlite`)에서만 돕니다.
 - 막을 저장소 목록은 따로 적지 않습니다. `codebase-memory-mcp` 에 색인된 프로젝트 목록을 세션 시작 때 받아 씁니다. 색인을 추가 · 삭제하면 다음 검색부터 반영됩니다.
 - 끄기: 잠깐이면 환경 변수 `CBM_GATE_OFF=1`(막기만 꺼짐), 아예 끄려면 `/plugin disable cbm-graph-first@claude-market`. 색인 기록 · 오류는 플러그인 데이터 폴더(`CLAUDE_PLUGIN_DATA`, 없으면 `~/.cache/cbm-graph-first`)의 `hook.log` 에 남습니다.
 

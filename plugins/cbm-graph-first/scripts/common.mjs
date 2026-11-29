@@ -20,7 +20,12 @@ export function log(msg) {
 export function cbm(args, timeout = 30_000) {
   const argv = ['cli', '--quiet', ...args];
   const [cmd, full] = WIN ? ['cmd.exe', ['/d', '/c', 'codebase-memory-mcp', ...argv]] : ['codebase-memory-mcp', argv];
-  return execFileSync(cmd, full, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true, timeout });
+  try {
+    return execFileSync(cmd, full, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, timeout, maxBuffer: 64 * 1024 * 1024 });
+  } catch (e) {
+    const tail = `${e.stderr ?? ''}`.trim().split('\n').filter((l) => !/allocator/.test(l)).slice(-2).join(' | ');
+    throw new Error(`${args[0]} exit ${e.status ?? e.signal}${tail ? `: ${tail}` : ''}`);
+  }
 }
 
 // `list_projects` 출력(  <name> <root_path> <branch>)을 읽어 저장본에 쓴다. 약 2초.
@@ -40,14 +45,13 @@ export function projects() {
   return refreshProjects();
 }
 
-// 경로가 속한 색인 프로젝트. 여러 개면 가장 깊은 것.
-export function projectOf(list, path) {
-  if (!path) return null;
+// 경로를 품은 색인 프로젝트들, 가장 안쪽(깊은 것)부터.
+export function projectsOf(list, path) {
+  if (!path) return [];
   const p = norm(path);
-  let best = null;
-  for (const r of list) {
-    const k = norm(r.root);
-    if ((p === k || p.startsWith(`${k}/`)) && (!best || k.length > norm(best.root).length)) best = r;
-  }
-  return best;
+  return list
+    .filter((r) => { const k = norm(r.root); return p === k || p.startsWith(`${k}/`); })
+    .sort((a, b) => norm(b.root).length - norm(a.root).length);
 }
+
+export const projectOf = (list, path) => projectsOf(list, path)[0] ?? null;
