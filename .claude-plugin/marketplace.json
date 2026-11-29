@@ -23,15 +23,6 @@
       "category": "development"
     },
     {
-      "name": "andrej-karpathy-skills",
-      "source": {
-        "source": "github",
-        "repo": "forrestchang/andrej-karpathy-skills"
-      },
-      "description": "과하게 만들지 않기·필요한 곳만 고치기 같은 코딩 행동 지침",
-      "category": "workflow"
-    },
-    {
       "name": "diagram-design",
       "source": {
         "source": "github",

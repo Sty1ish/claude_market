@@ -10,7 +10,6 @@ Claude Code에서 쓰는 플러그인 모음입니다.
 | **anti-slop** | **훅** (파일 수정 후 검사) + 스킬 1 | Claude가 JS/TS 파일을 고칠 때마다 자동으로 검사합니다 | AI가 대충 짠 코드(불필요한 형변환, 읽기 힘든 줄 붙임 등)를 그 자리에서 잡아 바로 다시 고치게 합니다. 사람이 리뷰하며 일일이 지적할 필요가 줄어듭니다 |
 | **superpowers** | **스킬** 15 + 훅 (세션 시작 때 사용법 프롬프트 주입) | 일하는 순서를 가르치는 스킬 모음입니다 (기획 → 계획 → 테스트 먼저 → 디버깅 → 리뷰) | Claude가 바로 코드부터 쓰지 않고, 먼저 묻고 계획한 뒤 검증까지 하게 만듭니다 |
 | **decision-log** | **훅** (세션 시작 때 규칙 주입) + 스킬 1 | 작업을 시키면 목적(왜)을 먼저 묻고, 정한 값·기준·버린 안을 옵시디언 볼트 `결정/`에 노트로 남겨 커밋·push합니다 | 한 일은 기억나도 왜·얼마로 했는지는 잊습니다. 나중에 볼트에서 그 판단을 다시 찾게 합니다 |
-| **andrej-karpathy-skills** | **스킬** 1 | 코딩 행동 지침입니다 | 시킨 것보다 크게 만들거나, 상관없는 곳까지 고치는 버릇을 줄입니다 |
 | **astryx** (선택) | **스킬** 1 + CLI (`astryx` 명령, npm 전역 설치) | Meta의 오픈소스 디자인 시스템(컴포넌트 150개 이상 · 테마 · 화면 템플릿)을 `astryx` 명령으로 찾아 쓰게 합니다 | UI를 만들 때 Claude가 맨 `<div>`와 직접 박은 색·간격 대신 이미 만들어진 템플릿·컴포넌트·토큰으로 짓습니다. 문서는 CLI가 답하므로 버전이 바뀌어도 낡지 않습니다 |
 | **diagram-design** (선택) | **스킬** 1 + 명령 6 | 구조도·흐름도·간트 같은 그림을 그려 줍니다 | 문서나 보고에 쓸 그림이 필요할 때 씁니다 |
 | **agent-desktop** (선택) | **MCP 서버** (플러그인 아님) | 데스크톱 앱 화면 요소(버튼·입력칸 등)를 읽고 클릭·입력합니다 | 브라우저 밖의 데스크톱 프로그램까지 Claude가 직접 조작하게 할 때 씁니다 |
@@ -46,10 +45,6 @@ anti-slop만 이 저장소에서 받고, 나머지는 각 플러그인을 만든
 # superpowers (Anthropic 공식 마켓플레이스)
 /plugin install superpowers@claude-plugins-official
 
-# andrej-karpathy-skills
-/plugin marketplace add forrestchang/andrej-karpathy-skills
-/plugin install andrej-karpathy-skills@karpathy-skills
-
 # astryx (선택) — 저장소가 커서 아래 「astryx」 설명대로 터미널에서 받는 편이 안전합니다
 /plugin marketplace add meta/astryx
 /plugin install astryx@astryx
@@ -69,8 +64,6 @@ anti-slop만 이 저장소에서 받고, 나머지는 각 플러그인을 만든
 claude plugin marketplace add Sty1ish/claude_market
 claude plugin install anti-slop@claude-market
 claude plugin install superpowers@claude-plugins-official
-claude plugin marketplace add forrestchang/andrej-karpathy-skills
-claude plugin install andrej-karpathy-skills@karpathy-skills
 claude plugin marketplace add cathrynlavery/diagram-design
 claude plugin install diagram-design@diagram-design
 ```
@@ -170,6 +163,7 @@ powershell -ExecutionPolicy Bypass -File claude_market\obsidian\setup.ps1
 - **agent-desktop은 화면 내용을 그대로 읽습니다.** 화면 정보, 클립보드, 스크린샷에 고객 정보 같은 민감한 내용이 담길 수 있으니 결과를 공개 저장소나 채널에 올리지 마세요. macOS는 처음에 `agent-desktop permissions --guide`로 손쉬운 사용 권한을 줘야 합니다.
   - `status` 실행 때 "Node launcher" 경고가 나와도 그대로 쓸 수 있습니다. 명령마다 0.1초쯤 느려질 뿐입니다.
   - 새 버전 받기: `npm install -g agent-desktop` (플러그인이 아니라서 `/plugin marketplace update`로는 갱신되지 않습니다)
+- **비슷한 도구 graphify 대신 이것을 씁니다 (2026-11 비교).** TypeScript 타입 해석과 pnpm 워크스페이스 패키지 찾기는 이쪽에만 있고, graphify 는 모노레포 · 여러 저장소 연결을 유료 서비스로 넘깁니다. graphify 는 문서를 읽을 때 기본으로 LLM 을 불러 사내 문서가 밖으로 나갈 수 있고, Windows 에서 Python · uv 가 필요합니다.
 - **codebase-memory-mcp는 모두 내 PC 안에서 돕니다.** 그래프는 `~/.cache/codebase-memory-mcp/`에 저장되고, LLM·API 키·텔레메트리가 없습니다. 쓰지 않는 팀원에게는 아무 영향이 없습니다.
   - **저장소에 아무것도 커밋하지 마세요.** `persistence: true`로 인덱싱하면 `.codebase-memory/graph.db.zst`가 저장소에 생기고, 커밋할 때마다 파일이 통째로 쌓여 저장소가 커집니다. 공용 저장소라면 `.gitignore`에 `.codebase-memory/`를 넣어 두세요. `.mcp.json`, `.cursor/mcp.json` 같은 프로젝트 MCP 설정이 생겼다면 커밋하지 마세요. 설치하지 않은 팀원의 Claude가 없는 서버를 띄우려다 오류를 냅니다.
   - 첫 인덱싱이 끝나면 `.env` 같은 비밀 파일이 들어가지 않았는지 확인하세요. 환경 변수 `CBM_ALLOWED_ROOT`에 폴더를 지정하면 그 밖은 인덱싱하지 않습니다.
@@ -193,7 +187,6 @@ anti-slop 플러그인에는 `install-anti-slop` 스킬도 들어 있습니다. 
 
 - anti-slop 규칙: Dillon Mulroy (MIT). [LICENSE](plugins/anti-slop/LICENSE)
 - superpowers: [obra/superpowers](https://github.com/obra/superpowers)
-- andrej-karpathy-skills: [forrestchang/andrej-karpathy-skills](https://github.com/forrestchang/andrej-karpathy-skills)
 - diagram-design: [cathrynlavery/diagram-design](https://github.com/cathrynlavery/diagram-design)
 - astryx: Meta (MIT). [meta/astryx](https://github.com/meta/astryx)
 - agent-desktop: Vercel Labs. [vercel-labs/agent-desktop](https://github.com/vercel-labs/agent-desktop)
