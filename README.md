@@ -11,6 +11,7 @@ Claude Code에서 쓰는 플러그인 모음입니다.
 | **superpowers** | **스킬** 15 + 훅 (세션 시작 때 사용법 프롬프트 주입) | 일하는 순서를 가르치는 스킬 모음입니다 (기획 → 계획 → 테스트 먼저 → 디버깅 → 리뷰) | Claude가 바로 코드부터 쓰지 않고, 먼저 묻고 계획한 뒤 검증까지 하게 만듭니다 |
 | **decision-log** | **훅** (세션 시작 때 규칙 주입) + 스킬 1 | 작업을 시키면 목적(왜)을 먼저 묻고, 정한 값·기준·버린 안을 옵시디언 볼트 `결정/`에 노트로 남겨 커밋·push합니다 | 한 일은 기억나도 왜·얼마로 했는지는 잊습니다. 나중에 볼트에서 그 판단을 다시 찾게 합니다 |
 | **astryx** (선택) | **스킬** 1 + CLI (`astryx` 명령, npm 전역 설치) | Meta의 오픈소스 디자인 시스템(컴포넌트 150개 이상 · 테마 · 화면 템플릿)을 `astryx` 명령으로 찾아 쓰게 합니다 | UI를 만들 때 Claude가 맨 `<div>`와 직접 박은 색·간격 대신 이미 만들어진 템플릿·컴포넌트·토큰으로 짓습니다. 문서는 CLI가 답하므로 버전이 바뀌어도 낡지 않습니다 |
+| **ui-ux-pro-max** (선택) | **스킬** 7 (+ 내 PC 안 검색 스크립트, Python 3) | 스타일 80 · 색 조합 194 · 글꼴 짝 74 · UX 규칙 141 · 차트 25 · 스택 23개(React · Next.js · Tailwind · shadcn 등) 자료를 찾아 화면의 방향(스타일 · 색 · 글꼴 · 간격)을 정하고, 접근성 · 터치 · 반응형 같은 사용성 규칙으로 검토하게 합니다. 디자인 시스템 · 브랜드 · 배너 · 슬라이드 스킬도 같이 들어 있습니다 | astryx는 「어떤 부품으로 지을지」만 답하고 「어떤 모양 · 색 · 사용성이 맞는지」는 답하지 않아서 그 빈자리를 채웁니다 |
 | **diagram-design** (선택) | **스킬** 1 + 명령 6 | 구조도·흐름도·간트 같은 그림을 그려 줍니다 | 문서나 보고에 쓸 그림이 필요할 때 씁니다 |
 | **agent-desktop** (선택) | **MCP 서버** (플러그인 아님) | 데스크톱 앱 화면 요소(버튼·입력칸 등)를 읽고 클릭·입력합니다 | 브라우저 밖의 데스크톱 프로그램까지 Claude가 직접 조작하게 할 때 씁니다 |
 | **codebase-memory-mcp** (선택) | **MCP 서버** (플러그인 아님) | 코드를 읽어 함수·호출 관계를 그래프로 만들어 두고, Claude가 그래프에 물어보게 합니다 | 큰 코드베이스에서 "누가 이 함수를 부르나", "바꾸면 어디가 깨지나"를 grep 반복 없이 찾아 토큰을 아낍니다. 작은 프로젝트에서는 이득이 거의 없습니다 |
@@ -53,6 +54,10 @@ anti-slop만 이 저장소에서 받고, 나머지는 각 플러그인을 만든
 /plugin marketplace add meta/astryx
 /plugin install astryx@astryx
 
+# ui-ux-pro-max (선택)
+/plugin marketplace add nextlevelbuilder/ui-ux-pro-max-skill
+/plugin install ui-ux-pro-max@ui-ux-pro-max-skill
+
 # diagram-design (선택)
 /plugin marketplace add cathrynlavery/diagram-design
 /plugin install diagram-design@diagram-design
@@ -70,6 +75,8 @@ claude plugin install anti-slop@claude-market
 claude plugin install superpowers@claude-plugins-official
 claude plugin marketplace add cathrynlavery/diagram-design
 claude plugin install diagram-design@diagram-design
+claude plugin marketplace add nextlevelbuilder/ui-ux-pro-max-skill
+claude plugin install ui-ux-pro-max@ui-ux-pro-max-skill
 ```
 
 #### astryx (선택, 플러그인 + CLI)
@@ -192,6 +199,10 @@ powershell -ExecutionPolicy Bypass -File claude_market\obsidian\setup.ps1
 - **astryx는 UI 작업 때만 꺼내 씁니다.** 프로젝트에서 처음 쓸 때 Claude가 `@astryxdesign/core`·`@astryxdesign/cli`를 프로젝트에 넣고 `astryx init`을 돌립니다. 이때 프로젝트의 `AGENTS.md` 또는 `CLAUDE.md`에 Astryx 안내 블록이 들어가니, 공용 저장소라면 커밋 전에 확인하세요. 홈 폴더의 `~/.claude/CLAUDE.md`에는 쓰지 않습니다.
   - React 19 이상 프로젝트에서만 쓸 수 있습니다.
   - 새 버전 받기: 플러그인은 `/plugin marketplace update`(이것도 위의 제한 시간 설정이 필요할 수 있습니다), CLI는 `npm install -g @astryxdesign/cli`. 지우기: `/plugin uninstall astryx@astryx` 후 `npm uninstall -g @astryxdesign/cli`.
+- **ui-ux-pro-max는 astryx와 같이 씁니다.** 화면 방향 · 색 · 글꼴 · 사용성 검토는 ui-ux-pro-max, 실제 부품 · 토큰은 astryx가 답합니다. 검색은 `python scripts/search.py`로 내 PC 안 CSV만 뒤지며 바깥으로 나가지 않습니다(Python 3 필요, 추가 패키지 없음).
+  - 예외: `design` 스킬의 로고 · 아이콘 · CIP 이미지 생성은 Gemini API를 부르고, `GEMINI_API_KEY`(또는 `GOOGLE_API_KEY`)가 있을 때만 돕니다. 키를 스킬 폴더나 `~/.claude/.env`, `~/.claude/skills/.env`에서 읽으니, 사내 브랜드 자료를 외부로 보내도 되는 경우에만 키를 넣으세요.
+  - `ui-styling`의 shadcn 추가 스크립트는 프로젝트에서 `npx shadcn` 을 실행합니다.
+  - 새 버전 받기: `/plugin marketplace update ui-ux-pro-max-skill`. 지우기: `/plugin uninstall ui-ux-pro-max@ui-ux-pro-max-skill`.
 - **agent-desktop은 화면 내용을 그대로 읽습니다.** 화면 정보, 클립보드, 스크린샷에 고객 정보 같은 민감한 내용이 담길 수 있으니 결과를 공개 저장소나 채널에 올리지 마세요. macOS는 처음에 `agent-desktop permissions --guide`로 손쉬운 사용 권한을 줘야 합니다.
   - `status` 실행 때 "Node launcher" 경고가 나와도 그대로 쓸 수 있습니다. 명령마다 0.1초쯤 느려질 뿐입니다.
   - 새 버전 받기: `npm install -g agent-desktop` (플러그인이 아니라서 `/plugin marketplace update`로는 갱신되지 않습니다)
@@ -221,5 +232,6 @@ anti-slop 플러그인에는 `install-anti-slop` 스킬도 들어 있습니다. 
 - superpowers: [obra/superpowers](https://github.com/obra/superpowers)
 - diagram-design: [cathrynlavery/diagram-design](https://github.com/cathrynlavery/diagram-design)
 - astryx: Meta (MIT). [meta/astryx](https://github.com/meta/astryx)
+- ui-ux-pro-max: nextlevelbuilder (MIT). [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill)
 - agent-desktop: Vercel Labs. [vercel-labs/agent-desktop](https://github.com/vercel-labs/agent-desktop)
 - codebase-memory-mcp: DeusData (MIT). [DeusData/codebase-memory-mcp](https://github.com/DeusData/codebase-memory-mcp)
